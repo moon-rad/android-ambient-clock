@@ -976,6 +976,7 @@ function drawAurora(dt){
 
 /* ---------- Cena: Fluxo (traços lisos num campo de fluxo, estilo "Drift", com balanço de coral) ---------- */
 const cvFx = $('cvFlux'), fx = cvFx.getContext('2d');
+const FXZ = .6;   /* zoom do campo (1 = antes; menor = estruturas maiores) */
 let FXD = 1, FXS = [], FXT = Math.random()*1000, FXMIN = 400, FXSPR = null, FXGK = -1;
 const FXPAL = [[150,55,235],[70,60,250],[35,120,255],[70,215,200],[150,255,205],[70,200,215],[115,70,240],[240,70,170],[255,125,170],[185,70,225]];   /* roxo, azul, verde-água, rosa… (cíclica) */
 function fxPal(q, gk){   /* q 0..1 → cor, esmaecida em direção ao cinza conforme o clima */
@@ -1027,23 +1028,25 @@ function drawFlux(dt){
   const c2x = w*(.5+.38*Math.cos(t*.05+2.4)), c2y = h*(.5+.34*Math.sin(t*.055+1.1));
   const k = 1/m, kd = Math.min(dt,.08);
     for(const p of FXS){
-    const x = p.x*k, y = p.y*k;
+    const sx = p.x*k, sy = p.y*k;
+    const x = (p.x-w/2)*k*FXZ, y = (p.y-h/2)*k*FXZ;   /* "zoom": as estruturas grandes do campo ficam maiores, os traços não */
     /* correnteza deformada: o campo é "empurrado" por ondas lentas, o que dá o aspecto de água */
     const wx = x + .07*Math.sin(y*6.5+t*.31) + .04*Math.cos(x*9-t*.23), wy = y + .07*Math.cos(x*5.5-t*.27) + .04*Math.sin(y*8+t*.19);
     let tg = Math.atan2(p.y-c1y,p.x-c1x)*.9 + Math.atan2(p.y-c2y,p.x-c2x)*.7 + 1.3*Math.sin(wx*5.2+t*.11) + 1.1*Math.cos(wy*5.6-t*.09) + 1.5 + p.j;
     /* ondas que viajam pelo campo: cada filamento balança como um tentáculo na correnteza */
-    tg += .2*Math.sin(wx*7 + wy*4 - t*.8) + .07*Math.sin(wy*9 - wx*4 + t*1.1 + wx*3);
+    const ph = sx*7 + sy*4 - t*.8;   /* onda com forma assimétrica (sobe rápido, volta devagar) e força que varia no espaço e no tempo */
+    tg += (.2+.06*Math.sin(t*.17+sx*2.3-sy*1.7))*Math.sin(ph + .8*Math.sin(ph*.45 + t*.21)) + .07*Math.sin(sy*9 - sx*4 + t*1.1 + sx*3) + .12*Math.sin(sx*3.1 - sy*2.3 + t*.35);
     /* mola amortecida: o traço segue o fluxo com atraso e um leve vai-e-vem */
     if(p.a===null) p.a = tg;
     let d = tg - p.a; d = Math.atan2(Math.sin(d), Math.cos(d));
-    p.w += (d*5*(.9+.2*Math.sin(wx*5+wy*3)) - p.w*3.2)*kd; p.a += p.w*kd;
+    p.w += (d*5*(.9+.2*Math.sin(sx*5+sy*3)) - p.w*3.2)*kd; p.a += p.w*kd;
     const a = p.a;
     const n = (Math.sin(wx*6.5-t*.07+1)+Math.cos(wy*7.2+t*.06)+Math.sin((wx-wy)*4.4+t*.045))/3;   /* -1..1: mancha de brilho */
     let v = (n+.62)/.95; v = v<0 ? 0 : v>1 ? 1 : v; v = v*v*(3-2*v);
     if(v<.015) continue;
     const q = (Math.sin(x*2.4+t*.04)+Math.cos(y*2.9-t*.033)+Math.sin((x+y)*1.7+t*.027))/3.4+.5;
     const ci = ((((q%1)+1)%1)*20)|0;
-    const breath = 1 + .16*Math.sin(t*.8 + wx*6 - wy*4);   /* o comprimento respira */
+    const breath = 1 + .16*Math.sin(t*.8 + sx*6 - sy*4);   /* o comprimento respira */
     const L = m*(.03+.075*v)*p.l*breath, th = Math.max(2.2*FXD, m*.0095);
     const ca = Math.cos(a), sa = Math.sin(a);
     fx.setTransform(ca, sa, -sa, ca, p.x, p.y);
