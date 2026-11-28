@@ -1296,14 +1296,19 @@ $('stage').addEventListener('click', e => {
 setInterval(()=>{ const t = `translate(${Math.round((Math.random()-.5)*16)}px,${Math.round((Math.random()-.5)*16)}px)`; $('clock').style.transform = t; $('batt').style.transform = t; }, 60000);
 
 /* ---------- Loop ---------- */
-let last = performance.now(), accP = 0, accA = 0, accN = 0, accC = 0, accF = 0;
+let last = performance.now(), accP = 0, accA = 0, accN = 0, accC = 0, accF = 0, fxSkip = 0, fxCnt = 0, fxSum = 0, fxFr = 0;
 const SCENEFPS = {window:12, lofi:12, sala:12, vila:12, desert:12, night:24, aurora:30, fluxo:24};
 function frame(ts){
   const dt = Math.min(.1,(ts-last)/1000); last = ts;
   accC += dt; if(accC>=.5){ accC=0; tickClock(); }
   if(XSCENES.includes(scene) && !xmasOn()) setScene('window',false);
   if(scene==='aurora'){ accA += dt; if(accA>=1/30){ drawAurora(accA); accA=0; } }
-  else if(scene==='fluxo'){ accF += dt; if(accF>=1/24){ drawFlux(accF); accF=0; } }
+  else if(scene==='fluxo'){
+    /* desenha a cada atualização da tela (fluido); se o aparelho não acompanhar, cai para 1 a cada 2 ou 3, num ritmo regular (sem trancos) */
+    accF += dt; fxCnt++; fxSum += dt; fxFr++;
+    if(fxCnt > fxSkip){ drawFlux(accF); accF = 0; fxCnt = 0; }
+    if(fxFr >= 45){ if(fxSum/fxFr > .026 && fxSkip < 2) fxSkip++; fxSum = 0; fxFr = 0; }
+  }
   else if(scene==='night'){ accN += dt; if(accN>=1/24){ drawNight(accN); accN=0; } }
   else { accP += dt; if(accP>=1/SCENEFPS[scene]){ artFrame(scene, accP); accP=0; } }
   requestAnimationFrame(frame);
